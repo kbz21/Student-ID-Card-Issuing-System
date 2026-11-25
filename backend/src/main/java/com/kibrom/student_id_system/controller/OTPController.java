@@ -6,7 +6,7 @@ import com.kibrom.student_id_system.service.OTPService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-
+// by kibrom
 @RestController
 @RequestMapping("/api/otp")
 public class OTPController {

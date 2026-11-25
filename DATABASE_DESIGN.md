@@ -1,455 +1,373 @@
-# Student ID Card Issuing System - System Design
+# Student ID Card Issuing System - Database Design
 
 ## 1. Introduction
 
-This document describes the architecture and design of the Student ID Card Issuing System.
+This document describes the database design for the Student ID Card Issuing System.
 
-The system follows a three-layer architecture:
+The database stores:
 
-* Frontend Layer
-* Backend Layer
-* Database Layer
+* Student information
+* Registrar information
+* OTP verification data
+* Student uploaded photos
+* ID card generation information
 
-The frontend communicates with the backend through REST APIs. The backend handles business logic, security, and database operations.
+The system uses MariaDB as the relational database management system.
 
 ---
 
-# 2. System Architecture
+# 2. Database Overview
+
+Database name:
 
 ```text
-                    Student / Registrar
-
-                            |
-                            |
-                            v
-
-                    Vue 3 Frontend
-
-                            |
-                            |
-                         Axios
-
-                            |
-                            |
-                            v
-
-                  Spring Boot Backend
-
-                            |
-                            |
-                         JPA/Hibernate
-
-                            |
-                            |
-                            v
-
-                       MariaDB Database
+student_id_card_db
 ```
 
----
-
-# 3. Architecture Layers
-
-## 3.1 Frontend Layer
-
-Technology:
-
-* Vue 3
-* Vite
-* Vue Router
-* Pinia
-* Axios
-
-Responsibilities:
-
-* Display user interface
-* Handle user input
-* Validate forms
-* Manage application state
-* Communicate with backend APIs
-
----
-
-## 3.2 Backend Layer
-
-Technology:
-
-* Java
-* Spring Boot
-* Spring Data JPA
-* Spring Security
-
-Responsibilities:
-
-* Process business logic
-* Validate requests
-* Manage authentication
-* Generate OTP
-* Handle file uploads
-* Generate PDF documents
-* Communicate with database
-
----
-
-## 3.3 Database Layer
-
-Technology:
-
-* MariaDB
-
-Responsibilities:
-
-* Store student data
-* Store administrator data
-* Store OTP information
-* Maintain relationships
-
----
-
-# 4. Backend Architecture
-
-The backend follows a layered architecture.
+Main entities:
 
 ```text
-Controller
+Admin
 
-    |
-    v
-
-Service
-
-    |
-    v
-
-Repository
-
-    |
-    v
-
-Database
-```
-
----
-
-# 5. Backend Components
-
-## Controller Layer
-
-Purpose:
-
-Handles HTTP requests.
-
-Examples:
-
-* StudentController
-* AdminController
-* OTPController
-
-Responsibilities:
-
-* Receive requests
-* Return responses
-* Validate request data
-
----
-
-## Service Layer
-
-Purpose:
-
-Contains business logic.
-
-Responsibilities:
-
-* Student operations
-* OTP verification
-* PDF generation
-* File processing
-
----
-
-## Repository Layer
-
-Purpose:
-
-Database communication.
-
-Technology:
-
-* Spring Data JPA
-
-Responsibilities:
-
-* Save data
-* Retrieve data
-* Update records
-* Delete records
-
----
-
-## Entity Layer
-
-Represents database tables.
-
-Examples:
-
-```text
 Student
 
+OTP
+
+ID_Card
+```
+
+---
+
+# 3. Entity Relationship Diagram
+
+```text
++-------------+
+|    Admin    |
++-------------+
+| id          |
+| username    |
+| password    |
+| role        |
++-------------+
+
+        |
+        |
+        | creates OTP
+        |
+        v
+
++-------------+
+|     OTP     |
++-------------+
+| id          |
+| code        |
+| student_id  |
+| created_at  |
+| expires_at  |
+| used        |
++-------------+
+
+        |
+        |
+        | belongs to
+        |
+        v
+
++-------------+
+|   Student   |
++-------------+
+| id          |
+| student_id  |
+| first_name  |
+| last_name   |
+| department  |
+| program     |
+| year        |
+| email       |
+| phone       |
+| photo_path  |
++-------------+
+
+        |
+        |
+        | generates
+        |
+        v
+
++-------------+
+|  ID_Card    |
++-------------+
+| id          |
+| student_id  |
+| pdf_path    |
+| created_at  |
++-------------+
+```
+
+---
+
+# 4. Admin Table
+
+## Table Name
+
+```text
+admins
+```
+
+Purpose:
+
+Stores registrar/admin accounts.
+
+Columns:
+
+| Column     | Type      | Description           |
+| ---------- | --------- | --------------------- |
+| id         | BIGINT    | Primary key           |
+| username   | VARCHAR   | Admin username        |
+| password   | VARCHAR   | Encrypted password    |
+| role       | VARCHAR   | User role             |
+| created_at | TIMESTAMP | Account creation date |
+
+---
+
+Example:
+
+```text
+admins
+
+1
+registrar
+$2a$10$encrypted_password
+ADMIN
+```
+
+---
+
+# 5. Student Table
+
+## Table Name
+
+```text
+students
+```
+
+Purpose:
+
+Stores official student information.
+
+Columns:
+
+| Column     | Type      | Description             |
+| ---------- | --------- | ----------------------- |
+| id         | BIGINT    | Primary key             |
+| student_id | VARCHAR   | University student ID   |
+| first_name | VARCHAR   | Student first name      |
+| last_name  | VARCHAR   | Student last name       |
+| department | VARCHAR   | Department              |
+| program    | VARCHAR   | Study program           |
+| year       | INT       | Academic year           |
+| email      | VARCHAR   | Email address           |
+| phone      | VARCHAR   | Phone number            |
+| photo_path | VARCHAR   | Uploaded image location |
+| created_at | TIMESTAMP | Creation date           |
+| updated_at | TIMESTAMP | Last update             |
+
+---
+
+Example:
+
+```text
+students
+
+1
+UGR/1234/25
+Kibrom
+Zewdu
+Software Engineering
+Computer Science
+3
+student@email.com
+photo/kibrom.jpg
+```
+
+---
+
+# 6. OTP Table
+
+## Table Name
+
+```text
+otps
+```
+
+Purpose:
+
+Stores one-time verification codes.
+
+Columns:
+
+| Column     | Type      | Description     |
+| ---------- | --------- | --------------- |
+| id         | BIGINT    | Primary key     |
+| student_id | BIGINT    | Related student |
+| otp_code   | VARCHAR   | OTP value       |
+| created_at | TIMESTAMP | Creation time   |
+| expires_at | TIMESTAMP | Expiration time |
+| used       | BOOLEAN   | Usage status    |
+| attempts   | INT       | Failed attempts |
+
+---
+
+Example:
+
+```text
+otps
+
+1
+Student: 1
+482913
+2026-07-22 10:00
+2026-07-22 10:10
+false
+0
+```
+
+---
+
+# 7. ID Card Table
+
+## Table Name
+
+```text
+id_cards
+```
+
+Purpose:
+
+Stores generated ID card information.
+
+Columns:
+
+| Column       | Type      | Description       |
+| ------------ | --------- | ----------------- |
+| id           | BIGINT    | Primary key       |
+| student_id   | BIGINT    | Student reference |
+| pdf_path     | VARCHAR   | PDF file location |
+| generated_at | TIMESTAMP | Generation date   |
+
+---
+
+# 8. Relationships
+
+## Admin and OTP
+
+Relationship:
+
+```text
 Admin
+
+1
+
+|
+
+Many
 
 OTP
 ```
 
+One registrar can generate many OTP codes.
+
 ---
 
-# 6. Frontend Architecture
+## Student and OTP
 
-Vue application structure:
+Relationship:
 
 ```text
-src/
+Student
 
-├── components/
-│
-├── views/
-│
-├── router/
-│
-├── stores/
-│
-├── services/
-│
-├── assets/
-│
-├── App.vue
-│
-└── main.js
+1
+
+|
+
+Many
+
+OTP
 ```
+
+A student can have multiple OTP records over time, but only one active OTP.
 
 ---
 
-# 7. User Flow Design
+## Student and ID Card
 
-## Registrar Flow
+Relationship:
 
 ```text
-Login
+Student
 
-↓
+1
 
-Dashboard
+|
 
-↓
+1
 
-Create Student
-
-↓
-
-Generate OTP
-
-↓
-
-Give OTP to Student
+ID Card
 ```
+
+A student has one official ID card.
 
 ---
 
-## Student Flow
+# 9. Database Constraints
+
+## Student
+
+* student_id must be unique
+* email should be unique
+* required fields cannot be empty
+
+---
+
+## OTP
+
+* OTP code must be temporary
+* Used OTP cannot be reused
+* Expired OTP cannot be accepted
+
+---
+
+## Admin
+
+* Username must be unique
+* Password must be encrypted
+
+---
+
+# 10. Indexing
+
+Recommended indexes:
 
 ```text
-Enter Student ID
+students.student_id
 
-↓
+students.email
 
-Enter OTP
-
-↓
-
-Verify Identity
-
-↓
-
-Upload Photo
-
-↓
-
-Preview ID Card
-
-↓
-
-Generate PDF
-
-↓
-
-Download
+otps.otp_code
 ```
 
----
+Purpose:
 
-# 8. Module Design
-
-## Authentication Module
-
-Handles:
-
-* Admin login
-* User verification
-* Session management
+Improve search and verification speed.
 
 ---
 
-## Student Management Module
+# 11. Future Database Improvements
 
-Handles:
+Possible additions:
 
-* Create students
-* Update students
-* Delete students
-* Search students
-
----
-
-## OTP Module
-
-Handles:
-
-* OTP generation
-* OTP validation
-* Expiration checking
-* One-time usage
-
----
-
-## Photo Module
-
-Handles:
-
-* Image upload
-* Image validation
-* Storage management
-
----
-
-## PDF Module
-
-Handles:
-
-* ID card template
-* Student information insertion
-* PDF generation
-
----
-
-# 9. API Communication Flow
-
-Example:
-
-Student verifies OTP:
-
-```text
-Vue Component
-
-      |
-      |
-POST /api/student/verify
-
-      |
-      v
-
-Spring Boot Controller
-
-      |
-      v
-
-OTP Service
-
-      |
-      v
-
-Database Check
-
-      |
-      v
-
-Response to Vue
-```
-
----
-
-# 10. Data Flow
-
-```text
-User Input
-
-↓
-
-Vue Form
-
-↓
-
-Axios Request
-
-↓
-
-Spring Controller
-
-↓
-
-Service Logic
-
-↓
-
-Repository
-
-↓
-
-MariaDB
-
-↓
-
-Response
-
-↓
-
-Vue Update
-```
-
----
-
-# 11. Deployment Architecture (Future)
-
-```text
-                User Browser
-
-                     |
-
-                     v
-
-              Frontend Server
-
-                     |
-
-                     v
-
-             Backend Server
-
-                     |
-
-                     v
-
-              Database Server
-```
-
----
-
-# 12. Design Principles
-
-The project follows:
-
-* Separation of concerns
-* Layered architecture
-* REST API design
-* Secure data handling
-* Maintainable code structure
-* Scalable application design
+* Student photo approval table
+* Audit log table
+* Notification table
+* QR code verification table
+* Digital signature records
